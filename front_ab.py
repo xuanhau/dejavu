@@ -89,7 +89,7 @@ def _eq_dither_filters(eq_db: float, eq_bands: int, seed: int):
 def front_ab(input_path: str, output_path: str, pitch: float = 0.02, dev: float = 0.015,
              chunk: float = 0.75, lowpass: int = 0, seed: int = 42,
              vibrato_hz: float = 0.0, vibrato_depth: float = 0.0,
-             eq_db: float = 0.0, eq_bands: int = 24) -> str:
+             eq_db: float = 0.0, eq_bands: int = 24, mp3_bitrate: str = "192k") -> str:
     # --- Lop B ---
     interleaved, fs, nch, sw = random_warp(input_path, dev, chunk, seed)
     n_target = len(interleaved) // nch          # so mau/kenh goc => moc ep do dai chinh xac
@@ -118,11 +118,13 @@ def front_ab(input_path: str, output_path: str, pitch: float = 0.02, dev: float 
         filters.append(f"atrim=end_sample={n_target}")
 
     fmt = output_path.rsplit(".", 1)[-1].lower()
+    # MP3: encode CBR + BO Xing header (-write_xing 0) de Windows Media Player doc dung
+    # do dai (WMP tin so frame trong Xing header, hay bi sai -> bo di, buoc tinh theo bitrate).
+    enc = ["-c:a", "libmp3lame", "-b:a", mp3_bitrate, "-write_xing", "0"] if fmt == "mp3" else []
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", tmp_wav]
     if filters:
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", tmp_wav,
-               "-af", ",".join(filters), output_path]
-    else:
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", tmp_wav, output_path]
+        cmd += ["-af", ",".join(filters)]
+    cmd += enc + [output_path]
     subprocess.run(cmd, check=True)
     os.remove(tmp_wav)
 
@@ -138,7 +140,8 @@ def front_ab(input_path: str, output_path: str, pitch: float = 0.02, dev: float 
 
 # Gia tri mac dinh goc (dung khi khong co config va khong truyen CLI).
 DEFAULTS = {"pitch": 0.02, "dev": 0.015, "chunk": 0.75, "lowpass": 0, "seed": 42,
-            "vibrato_hz": 5.0, "vibrato_depth": 0.0, "eq_db": 0.0, "eq_bands": 24}
+            "vibrato_hz": 5.0, "vibrato_depth": 0.0, "eq_db": 0.0, "eq_bands": 24,
+            "mp3_bitrate": "192k"}
 
 
 def load_config(path: str) -> dict:
@@ -183,6 +186,8 @@ if __name__ == "__main__":
                    help="Lop A: bien do dither EQ (dB) tren cac dai hep. 0=tat, vd 1.0")
     p.add_argument("--eq-bands", type=int, default=None, dest="eq_bands",
                    help="Lop A: so dai EQ (mac dinh 24)")
+    p.add_argument("--mp3-bitrate", type=str, default=None, dest="mp3_bitrate",
+                   help="Bitrate CBR khi xuat .mp3 (mac dinh 192k). Xuat CBR + bo Xing header")
     args = p.parse_args()
 
     # CLI (khac None) override config; con lai front_ab_from_config lo (config > DEFAULTS).

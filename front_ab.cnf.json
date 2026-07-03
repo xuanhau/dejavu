@@ -1,11 +1,12 @@
 {
     "pitch": 0.05,
-    "dev": 0.06,
+    "dev": 0.05,
     "chunk": 3.0,
     "lowpass": 12000,
     "seed": 42,
     "vibrato_hz": 5.0,
     "vibrato_depth": 0.0,
-    "eq_db": 0.0,
-    "eq_bands": 24
+    "eq_db": 2.0,
+    "eq_bands": 24,
+    "mp3_bitrate": "256k"
 }
