@@ -150,6 +150,18 @@ def load_config(path: str) -> dict:
     return {k: data[k] for k in DEFAULTS if k in data}
 
 
+def front_ab_from_config(input_path: str, output_path: str,
+                         config_path: str = "front_ab.cnf.json", **overrides) -> str:
+    """Goi front_ab nhung MAC DINH nap tham so tu file config JSON.
+
+    Uu tien: overrides (truyen tay) > file config > DEFAULTS goc. Chi truyen override
+    nhung key ban muon doi; con lai lay tu config. Dung cho script goi ham (vd test_harden.py).
+    """
+    cfg = {**DEFAULTS, **load_config(config_path)}
+    cfg.update({k: v for k, v in overrides.items() if v is not None})
+    return front_ab(input_path, output_path, **{k: cfg[k] for k in DEFAULTS})
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Ket hop Mat tran A + B (trong suot voi tai nguoi).")
     p.add_argument("input")
@@ -173,14 +185,6 @@ if __name__ == "__main__":
                    help="Lop A: so dai EQ (mac dinh 24)")
     args = p.parse_args()
 
-    # Uu tien: CLI (khac None) > config file > DEFAULTS goc.
-    cfg = {**DEFAULTS, **load_config(args.config)}
-    for k in DEFAULTS:
-        v = getattr(args, k)
-        if v is not None:
-            cfg[k] = v
-
-    front_ab(args.input, args.output, pitch=cfg["pitch"], dev=cfg["dev"],
-             chunk=cfg["chunk"], lowpass=cfg["lowpass"], seed=cfg["seed"],
-             vibrato_hz=cfg["vibrato_hz"], vibrato_depth=cfg["vibrato_depth"],
-             eq_db=cfg["eq_db"], eq_bands=cfg["eq_bands"])
+    # CLI (khac None) override config; con lai front_ab_from_config lo (config > DEFAULTS).
+    overrides = {k: getattr(args, k) for k in DEFAULTS}
+    front_ab_from_config(args.input, args.output, config_path=args.config, **overrides)

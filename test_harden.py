@@ -1,7 +1,7 @@
 """Thu nghiem bac thang: do moi lop A moi (vibrato, eq dither) bao 'loi cung' them bao nhieu.
 Chay trong container:  docker compose run --rm python python test_harden.py
 """
-from front_ab import front_ab
+from front_ab import front_ab_from_config, load_config, DEFAULTS
 from dejavu import Dejavu
 from dejavu.logic.recognizer.file_recognizer import FileRecognizer
 from pydub import AudioSegment as A
@@ -11,15 +11,19 @@ cfg = {"database": {"host": "db", "user": "postgres", "password": "password",
 djv = Dejavu(cfg)
 
 SRC = "mp3/c.mp3"
+CONFIG = "front_ab.cnf.json"
 g = A.from_file(SRC).duration_seconds
-base = dict(pitch=0.05, dev=0.06, chunk=3.0, lowpass=12000, seed=42)
 
+# In cau hinh goc lay tu file config (chi de tham chieu).
+print("Config JSON dang dung:", {**DEFAULTS, **load_config(CONFIG)})
+
+# Moi test chi OVERRIDE vai key; con lai lay tu front_ab.cnf.json.
 tests = [
-    ("Base (pitch+warp+lowpass)", {}),
-    ("+ vibrato d0.15",           dict(vibrato_hz=5.0, vibrato_depth=0.15)),
-    ("+ eq dither 1.0dB",         dict(eq_db=1.0)),
-    ("+ eq dither 2.0dB",         dict(eq_db=2.0)),
-    ("FULL vibrato+eq2.0",        dict(vibrato_hz=5.0, vibrato_depth=0.15, eq_db=2.0)),
+    ("Config JSON (nguyen ban)",   {}),
+    ("+ vibrato d0.15",            dict(vibrato_hz=5.0, vibrato_depth=0.15)),
+    ("+ eq dither 1.0dB",          dict(eq_db=1.0)),
+    ("+ eq dither 2.0dB",          dict(eq_db=2.0)),
+    ("FULL vibrato+eq2.0",         dict(vibrato_hz=5.0, vibrato_depth=0.15, eq_db=2.0)),
 ]
 
 
@@ -32,7 +36,7 @@ print("{:<30}{:>7}{:>8}{:>9}{:>7}{:>8}{:>9}".format(*hdr))
 print("-" * 80)
 for name, extra in tests:
     out = "mp3/modify/step.wav"
-    front_ab(SRC, out, **{**base, **extra})
+    front_ab_from_config(SRC, out, config_path=CONFIG, **extra)   # mac dinh dung config JSON
     d = A.from_file(out).duration_seconds
     r = djv.recognize(FileRecognizer, out)["results"]
     t1 = r[0]

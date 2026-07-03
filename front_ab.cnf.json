@@ -1,7 +1,11 @@
 {
     "pitch": 0.05,
     "dev": 0.06,
-    "chunk": 0.2,
+    "chunk": 3.0,
     "lowpass": 12000,
-    "seed": 42
+    "seed": 42,
+    "vibrato_hz": 5.0,
+    "vibrato_depth": 0.0,
+    "eq_db": 0.0,
+    "eq_bands": 24
 }
